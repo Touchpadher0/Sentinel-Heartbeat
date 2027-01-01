@@ -116,6 +116,26 @@ public class LogicTest
 		assertEquals(0, had.getSinceShard());
 	}
 
+	@Test
+	public void showsOnlyWhileFighting()
+	{
+		long t = 1_000_000_000L;
+		ActivityWatch a = new ActivityWatch();
+		assertFalse("just visiting", a.isFighting(t));
+		a.updateWeapon(true, t);
+		assertTrue("weapon on", a.isFighting(t + 3_600_000));
+		a.pickpocket(t + 1_000);
+		assertFalse("pickpocketing with the weapon still on", a.isFighting(t + 2_000));
+		a.hitSentinel(t + 3_000);
+		assertTrue("back to fighting", a.isFighting(t + 4_000));
+		a.pickpocket(t + 5_000);
+		a.updateWeapon(false, t + 6_000);
+		a.updateWeapon(true, t + 7_000);
+		assertTrue("re-equipping the weapon", a.isFighting(t + 8_000));
+		a.updateWeapon(false, t + 9_000);
+		assertFalse("weapon off and no recent hits", a.isFighting(t + 400_000));
+	}
+
 	private static Map<Skill, Integer> boosts(int attack, int strength)
 	{
 		return Map.of(Skill.ATTACK, attack, Skill.STRENGTH, strength);

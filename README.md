@@ -1,6 +1,6 @@
 # Sentinel Heartbeat
 
-A RuneLite plugin for killing Vyrewatch Sentinels. It only runs inside Darkmeyer.
+A RuneLite plugin for killing Vyrewatch Sentinels. It only runs inside Darkmeyer, and only while you wield a weapon that can hurt sentinels or have hit one in the last 5 minutes, so it stays out of the way while pickpocketing vyres.
 
 - **Low prayer heartbeat:** the screen pulses when prayer drops below a number you set (default 15)
 - **Session panel:** kills, kills/hr, gp, gp/hr, blood shards and time. GP counts every sentinel drop, picked up or not, and does not subtract supplies. The timer pauses when you stop fighting. Shift + right-click the panel to reset it

@@ -10,6 +10,7 @@ import javax.inject.Inject;
 import net.runelite.api.Actor;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
+import net.runelite.api.ItemContainer;
 import net.runelite.api.NPC;
 import net.runelite.api.Player;
 import net.runelite.api.Skill;
@@ -17,6 +18,7 @@ import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.HitsplatApplied;
+import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.SoundEffectID;
@@ -86,6 +88,7 @@ public class SentinelHelperPlugin extends Plugin
 
 	private final KillTracker tracker = new KillTracker();
 	private final BoostTracker boostTracker = new BoostTracker();
+	private final ActivityWatch activity = new ActivityWatch();
 
 	// Null until an account's profile is loaded
 	private ShardTally tally;
@@ -149,9 +152,11 @@ public class SentinelHelperPlugin extends Plugin
 		active = true;
 		long now = System.currentTimeMillis();
 		tracker.update(now, config.idleMinutes() * 60_000L);
-		wearingVyreGear = VyreGear.isFullSet(client.getItemContainer(InventoryID.WORN));
+		ItemContainer worn = client.getItemContainer(InventoryID.WORN);
+		wearingVyreGear = VyreGear.isFullSet(worn);
+		activity.updateWeapon(ActivityWatch.isWieldingVampyreWeapon(worn), now);
 
-		boolean low = config.prayerFlash() && client.getBoostedSkillLevel(Skill.PRAYER) < config.prayerThreshold();
+		boolean low = config.prayerFlash() && isFighting() && client.getBoostedSkillLevel(Skill.PRAYER) < config.prayerThreshold();
 		if (low && !prayerLow)
 		{
 			prayerLowSince = now;
@@ -163,6 +168,12 @@ public class SentinelHelperPlugin extends Plugin
 
 	private void checkBoosts(long now)
 	{
+		if (!isFighting())
+		{
+			boostTracker.reset();
+			return;
+		}
+
 		Map<Skill, Integer> boosts = new EnumMap<>(Skill.class);
 		for (Skill skill : BoostTracker.WATCHED)
 		{
@@ -182,7 +193,18 @@ public class SentinelHelperPlugin extends Plugin
 		Actor actor = event.getActor();
 		if (active && event.getHitsplat().isMine() && actor instanceof NPC && isSentinel(actor.getName()))
 		{
-			tracker.activity(System.currentTimeMillis());
+			long now = System.currentTimeMillis();
+			tracker.activity(now);
+			activity.hitSentinel(now);
+		}
+	}
+
+	@Subscribe
+	public void onMenuOptionClicked(MenuOptionClicked event)
+	{
+		if (active && "Pickpocket".equals(event.getMenuOption()))
+		{
+			activity.pickpocket(System.currentTimeMillis());
 		}
 	}
 
@@ -350,6 +372,7 @@ public class SentinelHelperPlugin extends Plugin
 		valuableDropTime = 0;
 		wearingVyreGear = false;
 		boostTracker.reset();
+		activity.reset();
 		tracker.suspend();
 	}
 
@@ -379,6 +402,11 @@ public class SentinelHelperPlugin extends Plugin
 	boolean isActive()
 	{
 		return active;
+	}
+
+	boolean isFighting()
+	{
+		return !config.onlyWhileFighting() || activity.isFighting(System.currentTimeMillis());
 	}
 
 	boolean isPrayerLow()

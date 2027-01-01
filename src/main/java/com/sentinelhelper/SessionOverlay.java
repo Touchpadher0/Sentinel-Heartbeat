@@ -33,7 +33,7 @@ class SessionOverlay extends OverlayPanel
 	public Dimension render(Graphics2D graphics)
 	{
 		boolean gearWarning = plugin.isGearWarning();
-		if (!plugin.isActive() || (!config.showPanel() && !gearWarning))
+		if (!plugin.isActive() || !plugin.isFighting() || (!config.showPanel() && !gearWarning))
 		{
 			return null;
 		}

@@ -156,6 +156,12 @@ public interface SentinelHelperConfig extends Config
 		return true;
 	}
 
+	@ConfigItem(keyName = "onlyWhileFighting", name = "Only while fighting", description = "Only show the panel and the prayer and repot alerts while you wield a weapon that can hurt sentinels or have hit one recently. Hides while pickpocketing vyres", position = -1)
+	default boolean onlyWhileFighting()
+	{
+		return true;
+	}
+
 	@ConfigItem(keyName = "showPanel", name = "Show panel", description = "Show kills, kills per hour, shards and time", position = 0, section = PANEL)
 	default boolean showPanel()
 	{
