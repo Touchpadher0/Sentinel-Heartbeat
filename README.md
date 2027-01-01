@@ -1,0 +1,19 @@
+# Sentinel Helper
+
+A RuneLite plugin for killing Vyrewatch Sentinels. It only runs inside Darkmeyer.
+
+- **Low prayer heartbeat:** the screen pulses when prayer drops below a number you set (default 15)
+- **Session panel:** kills, kills/hr, gp, gp/hr, blood shards and time. GP counts every sentinel drop, picked up or not, and does not subtract supplies. The timer pauses when you stop fighting. Shift + right-click the panel to reset it
+- **Blood shard alerts:** window notification, Armadyl crossbow special attack sound and screen flash, each with its own toggle
+- **Valuable drops:** short flash and item name for any drop or stack worth more than an amount you set (default 3,000 gp)
+- **Vyre gear warning:** shows when you are wearing a full vyre noble set, or when you are not, or never
+
+## Run it
+
+1. Install IntelliJ IDEA Community and a Java 11 JDK.
+2. Open this folder in IntelliJ and let Gradle finish loading.
+3. In the Gradle panel, run Tasks > other > run. Or from a terminal: `./gradlew run` (`gradlew.bat run` on Windows).
+4. RuneLite opens in developer mode with the plugin loaded. Search "Sentinel Helper" in the plugin list.
+
+Jagex accounts need one extra step to log in to a development client:
+https://github.com/runelite/runelite/wiki/Using-Jagex-Accounts

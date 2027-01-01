@@ -1,0 +1,154 @@
+package com.sentinelhelper;
+
+import java.awt.Color;
+import net.runelite.client.config.Alpha;
+import net.runelite.client.config.Config;
+import net.runelite.client.config.ConfigGroup;
+import net.runelite.client.config.ConfigItem;
+import net.runelite.client.config.ConfigSection;
+import net.runelite.client.config.Notification;
+import net.runelite.client.config.Range;
+import net.runelite.client.config.Units;
+
+@ConfigGroup(SentinelHelperConfig.GROUP)
+public interface SentinelHelperConfig extends Config
+{
+	String GROUP = "sentinelhelper";
+
+	@ConfigSection(name = "Low prayer", description = "Heartbeat flash when prayer is low", position = 0)
+	String PRAYER = "prayer";
+
+	@ConfigSection(name = "Blood shard", description = "Alerts for blood shard drops", position = 1)
+	String SHARD = "shard";
+
+	@ConfigSection(name = "Valuable drops", description = "Alerts for other sentinel drops worth a set amount", position = 2)
+	String VALUABLE = "valuable";
+
+	@ConfigSection(name = "Session panel", description = "Kills per hour and gear check", position = 3)
+	String PANEL = "panel";
+
+	@ConfigItem(keyName = "prayerFlash", name = "Heartbeat flash", description = "Pulse the screen like a heartbeat when prayer is low", position = 0, section = PRAYER)
+	default boolean prayerFlash()
+	{
+		return true;
+	}
+
+	@Range(min = 1, max = 99)
+	@ConfigItem(keyName = "prayerThreshold", name = "Flash below", description = "Flash when your prayer points are below this number", position = 1, section = PRAYER)
+	default int prayerThreshold()
+	{
+		return 15;
+	}
+
+	@Range(min = 30, max = 90)
+	@ConfigItem(keyName = "heartRate", name = "Beats per minute", description = "Speed of the heartbeat", position = 2, section = PRAYER)
+	default int heartRate()
+	{
+		return 60;
+	}
+
+	@Alpha
+	@ConfigItem(keyName = "prayerColor", name = "Flash color", description = "Color and maximum opacity of the heartbeat", position = 3, section = PRAYER)
+	default Color prayerColor()
+	{
+		return new Color(200, 0, 0, 110);
+	}
+
+	@ConfigItem(keyName = "shardNotification", name = "Notification", description = "Send a window notification when a blood shard drops", position = 0, section = SHARD)
+	default Notification shardNotification()
+	{
+		return Notification.ON;
+	}
+
+	@ConfigItem(keyName = "shardSound", name = "Armadyl crossbow sound", description = "Play the Armadyl crossbow special attack sound. Uses your in-game sound effect volume", position = 1, section = SHARD)
+	default boolean shardSound()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "shardFlash", name = "Screen flash", description = "Flash the screen when a blood shard drops", position = 2, section = SHARD)
+	default boolean shardFlash()
+	{
+		return true;
+	}
+
+	@Range(min = 1, max = 30)
+	@Units(Units.SECONDS)
+	@ConfigItem(keyName = "shardFlashSeconds", name = "Flash duration", description = "How long the blood shard flash lasts", position = 3, section = SHARD)
+	default int shardFlashSeconds()
+	{
+		return 5;
+	}
+
+	@Alpha
+	@ConfigItem(keyName = "shardColor", name = "Flash color", description = "Color and maximum opacity of the blood shard flash", position = 4, section = SHARD)
+	default Color shardColor()
+	{
+		return new Color(255, 200, 0, 110);
+	}
+
+	@ConfigItem(keyName = "valuableFlash", name = "Screen flash", description = "Briefly flash the screen when a sentinel drops something valuable", position = 0, section = VALUABLE)
+	default boolean valuableFlash()
+	{
+		return true;
+	}
+
+	@Range(min = 1)
+	@Units(" gp")
+	@ConfigItem(keyName = "valuableThreshold", name = "Worth more than", description = "Alert when a drop is worth more than this. Stacks count as their total value, using the price type set under Session panel", position = 1, section = VALUABLE)
+	default int valuableThreshold()
+	{
+		return 3000;
+	}
+
+	@Alpha
+	@ConfigItem(keyName = "valuableColor", name = "Flash color", description = "Color and maximum opacity of the valuable drop flash", position = 2, section = VALUABLE)
+	default Color valuableColor()
+	{
+		return new Color(0, 200, 80, 90);
+	}
+
+	@ConfigItem(keyName = "valuableInPanel", name = "Show drop in panel", description = "Show the item and its value in the session panel for 10 seconds", position = 3, section = VALUABLE)
+	default boolean valuableInPanel()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "valuableNotification", name = "Notification", description = "Send a window notification for valuable drops", position = 4, section = VALUABLE)
+	default Notification valuableNotification()
+	{
+		return Notification.OFF;
+	}
+
+	@ConfigItem(keyName = "showPanel", name = "Show panel", description = "Show kills, kills per hour, shards and time", position = 0, section = PANEL)
+	default boolean showPanel()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "showGp", name = "Show gp", description = "Show the total value of sentinel drops and gp per hour. Counts every drop, including ones you leave on the ground", position = 1, section = PANEL)
+	default boolean showGp()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "priceType", name = "Price drops by", description = "Which price to use for drops. Changing it only affects new kills", position = 2, section = PANEL)
+	default PriceType priceType()
+	{
+		return PriceType.GRAND_EXCHANGE;
+	}
+
+	@Range(min = 1, max = 30)
+	@Units(Units.MINUTES)
+	@ConfigItem(keyName = "idleMinutes", name = "Pause after", description = "Pause the kills and gp per hour timer after this long without fighting", position = 3, section = PANEL)
+	default int idleMinutes()
+	{
+		return 2;
+	}
+
+	@ConfigItem(keyName = "gearWarning", name = "Vyre gear warning", description = "Warn about a full vyre noble set (top, legs and shoes), which stops sentinels attacking you", position = 4, section = PANEL)
+	default GearWarning gearWarning()
+	{
+		return GearWarning.WEARING;
+	}
+}
