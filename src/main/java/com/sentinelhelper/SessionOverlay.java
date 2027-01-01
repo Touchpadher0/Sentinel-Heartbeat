@@ -61,6 +61,11 @@ class SessionOverlay extends OverlayPanel
 			line(plugin.getValuableDropName(), QuantityFormatter.quantityToStackSize(plugin.getValuableDropValue()), Color.GREEN);
 		}
 
+		if (config.showPanel() && config.repotInPanel() && plugin.isRepotNeeded())
+		{
+			line("Potion", "Repot", Color.RED);
+		}
+
 		if (gearWarning)
 		{
 			line("Vyre gear", plugin.isWearingVyreGear() ? "Worn" : "Not worn", Color.RED);

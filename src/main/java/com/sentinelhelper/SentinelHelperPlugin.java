@@ -2,6 +2,8 @@ package com.sentinelhelper;
 
 import com.google.inject.Provides;
 import java.util.Collection;
+import java.util.EnumMap;
+import java.util.Map;
 import javax.inject.Inject;
 import net.runelite.api.Actor;
 import net.runelite.api.Client;
@@ -31,7 +33,7 @@ import net.runelite.client.util.Text;
 @PluginDescriptor(
 	name = "Sentinel Heartbeat",
 	description = "Low prayer heartbeat, kills per hour and blood shard alerts for Vyrewatch Sentinels",
-	tags = {"vyrewatch", "sentinel", "vyre", "darkmeyer", "blood shard", "prayer", "kph"}
+	tags = {"vyrewatch", "sentinel", "vyre", "darkmeyer", "blood shard", "prayer", "potion", "kph"}
 )
 public class SentinelHelperPlugin extends Plugin
 {
@@ -65,11 +67,13 @@ public class SentinelHelperPlugin extends Plugin
 	private SessionOverlay sessionOverlay;
 
 	private final KillTracker tracker = new KillTracker();
+	private final BoostTracker boostTracker = new BoostTracker();
 
 	private boolean active;
 	private boolean prayerLow;
 	private long prayerLowSince;
 	private long shardFlashStart;
+	private long repotTime;
 	private long valuableDropTime;
 	private String valuableDropName;
 	private long valuableDropValue;
@@ -131,6 +135,23 @@ public class SentinelHelperPlugin extends Plugin
 			prayerLowSince = now;
 		}
 		prayerLow = low;
+
+		checkBoosts(now);
+	}
+
+	private void checkBoosts(long now)
+	{
+		Map<Skill, Integer> boosts = new EnumMap<>(Skill.class);
+		for (Skill skill : BoostTracker.WATCHED)
+		{
+			boosts.put(skill, client.getBoostedSkillLevel(skill) - client.getRealSkillLevel(skill));
+		}
+
+		if (boostTracker.update(boosts, config.repotThreshold()))
+		{
+			repotTime = now;
+			notifier.notify(config.repotNotification(), "Your combat potion is wearing off, time to repot!");
+		}
 	}
 
 	@Subscribe
@@ -226,6 +247,7 @@ public class SentinelHelperPlugin extends Plugin
 		shardFlashStart = 0;
 		valuableDropTime = 0;
 		wearingVyreGear = false;
+		boostTracker.reset();
 		tracker.suspend();
 	}
 
@@ -260,6 +282,16 @@ public class SentinelHelperPlugin extends Plugin
 	long getShardFlashStart()
 	{
 		return shardFlashStart;
+	}
+
+	boolean isRepotNeeded()
+	{
+		return boostTracker.isExpired();
+	}
+
+	long getRepotTime()
+	{
+		return repotTime;
 	}
 
 	long getValuableDropTime()

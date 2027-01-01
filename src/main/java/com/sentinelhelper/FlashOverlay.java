@@ -12,6 +12,7 @@ import net.runelite.client.ui.overlay.OverlayPosition;
 class FlashOverlay extends Overlay
 {
 	private static final long VALUABLE_FLASH_MILLIS = 2_000;
+	private static final long REPOT_FLASH_MILLIS = 5_000;
 
 	private final Client client;
 	private final SentinelHelperPlugin plugin;
@@ -38,7 +39,7 @@ class FlashOverlay extends Overlay
 
 		long now = System.currentTimeMillis();
 
-		// Only one flash shows at a time so the colors don't mix: shard, then valuable drop, then heartbeat.
+		// Only one flash shows at a time so the colors don't mix: shard, valuable drop, repot, then heartbeat.
 		long shardElapsed = now - plugin.getShardFlashStart();
 		if (config.shardFlash() && shardElapsed < config.shardFlashSeconds() * 1000L)
 		{
@@ -47,6 +48,10 @@ class FlashOverlay extends Overlay
 		else if (config.valuableFlash() && now - plugin.getValuableDropTime() < VALUABLE_FLASH_MILLIS)
 		{
 			fill(graphics, config.valuableColor(), Pulse.fade(now - plugin.getValuableDropTime()));
+		}
+		else if (config.repotFlash() && plugin.isRepotNeeded() && now - plugin.getRepotTime() < REPOT_FLASH_MILLIS)
+		{
+			fill(graphics, config.repotColor(), Pulse.fade(now - plugin.getRepotTime()));
 		}
 		else if (plugin.isPrayerLow())
 		{

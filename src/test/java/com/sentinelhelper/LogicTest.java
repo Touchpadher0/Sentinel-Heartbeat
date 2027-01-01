@@ -3,6 +3,8 @@ package com.sentinelhelper;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import java.util.Map;
+import net.runelite.api.Skill;
 import net.runelite.api.coords.WorldPoint;
 import org.junit.Test;
 
@@ -73,5 +75,29 @@ public class LogicTest
 		assertTrue(SentinelHelperPlugin.isInDarkmeyer(new WorldPoint(3604, 3326, 0)));
 		assertFalse(SentinelHelperPlugin.isInDarkmeyer(new WorldPoint(3604, 3280, 0)));
 		assertFalse(SentinelHelperPlugin.isInDarkmeyer(new WorldPoint(3222, 3218, 0)));
+	}
+
+	@Test
+	public void repotReminder()
+	{
+		BoostTracker b = new BoostTracker();
+		assertFalse("never potted", b.update(boosts(0, 0), 0));
+		assertFalse(b.update(boosts(19, 19), 0));
+		assertFalse(b.update(boosts(1, 2), 0));
+		assertTrue("first skill wears off", b.update(boosts(0, 1), 0));
+		assertFalse("second skill does not repeat the alert", b.update(boosts(0, 0), 0));
+		assertTrue(b.isExpired());
+		assertFalse(b.update(boosts(19, 19), 0));
+		assertFalse("repotting clears it", b.isExpired());
+		assertTrue("divine potion ends at once", b.update(boosts(0, 0), 0));
+
+		b.reset();
+		b.update(boosts(6, 6), 5);
+		assertTrue("early reminder", b.update(boosts(5, 5), 5));
+	}
+
+	private static Map<Skill, Integer> boosts(int attack, int strength)
+	{
+		return Map.of(Skill.ATTACK, attack, Skill.STRENGTH, strength);
 	}
 }

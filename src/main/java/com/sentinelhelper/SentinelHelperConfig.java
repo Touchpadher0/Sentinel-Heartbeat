@@ -24,7 +24,10 @@ public interface SentinelHelperConfig extends Config
 	@ConfigSection(name = "Valuable drops", description = "Alerts for other sentinel drops worth a set amount", position = 2)
 	String VALUABLE = "valuable";
 
-	@ConfigSection(name = "Session panel", description = "Kills per hour and gear check", position = 3)
+	@ConfigSection(name = "Repot reminder", description = "Alerts when your combat potion wears off", position = 3)
+	String REPOT = "repot";
+
+	@ConfigSection(name = "Session panel", description = "Kills per hour and gear check", position = 4)
 	String PANEL = "panel";
 
 	@ConfigItem(keyName = "prayerFlash", name = "Heartbeat flash", description = "Pulse the screen like a heartbeat when prayer is low", position = 0, section = PRAYER)
@@ -118,6 +121,38 @@ public interface SentinelHelperConfig extends Config
 	default Notification valuableNotification()
 	{
 		return Notification.OFF;
+	}
+
+	@ConfigItem(keyName = "repotFlash", name = "Screen flash", description = "Flash the screen for 5 seconds when an attack, strength, ranged or magic boost wears off", position = 0, section = REPOT)
+	default boolean repotFlash()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "repotNotification", name = "Notification", description = "Send a window notification when your boost wears off", position = 1, section = REPOT)
+	default Notification repotNotification()
+	{
+		return Notification.ON;
+	}
+
+	@Range(max = 20)
+	@ConfigItem(keyName = "repotThreshold", name = "Remind at boost of", description = "Remind you when your boost drops to this many levels. 0 means fully worn off", position = 2, section = REPOT)
+	default int repotThreshold()
+	{
+		return 0;
+	}
+
+	@Alpha
+	@ConfigItem(keyName = "repotColor", name = "Flash color", description = "Color and maximum opacity of the repot flash", position = 3, section = REPOT)
+	default Color repotColor()
+	{
+		return new Color(0, 120, 255, 100);
+	}
+
+	@ConfigItem(keyName = "repotInPanel", name = "Show in panel", description = "Show a repot line in the session panel until you drink another dose", position = 4, section = REPOT)
+	default boolean repotInPanel()
+	{
+		return true;
 	}
 
 	@ConfigItem(keyName = "showPanel", name = "Show panel", description = "Show kills, kills per hour, shards and time", position = 0, section = PANEL)
