@@ -29,7 +29,7 @@ import net.runelite.client.util.QuantityFormatter;
 import net.runelite.client.util.Text;
 
 @PluginDescriptor(
-	name = "Sentinel Helper",
+	name = "Sentinel Heartbeat",
 	description = "Low prayer heartbeat, kills per hour and blood shard alerts for Vyrewatch Sentinels",
 	tags = {"vyrewatch", "sentinel", "vyre", "darkmeyer", "blood shard", "prayer", "kph"}
 )

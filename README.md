@@ -1,4 +1,4 @@
-# Sentinel Helper
+# Sentinel Heartbeat
 
 A RuneLite plugin for killing Vyrewatch Sentinels. It only runs inside Darkmeyer.
 
@@ -13,7 +13,7 @@ A RuneLite plugin for killing Vyrewatch Sentinels. It only runs inside Darkmeyer
 1. Install IntelliJ IDEA Community and a Java 11 JDK.
 2. Open this folder in IntelliJ and let Gradle finish loading.
 3. In the Gradle panel, run Tasks > other > run. Or from a terminal: `./gradlew run` (`gradlew.bat run` on Windows).
-4. RuneLite opens in developer mode with the plugin loaded. Search "Sentinel Helper" in the plugin list.
+4. RuneLite opens in developer mode with the plugin loaded. Search "Sentinel Heartbeat" in the plugin list.
 
 Jagex accounts need one extra step to log in to a development client:
 https://github.com/runelite/runelite/wiki/Using-Jagex-Accounts
