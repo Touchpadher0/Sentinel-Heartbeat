@@ -8,6 +8,7 @@ class KillTracker
 {
 	private int kills;
 	private int shards;
+	private long dropValue;
 	private long lootValue;
 	private long activeMillis;
 	private long lastActivity = -1;
@@ -28,6 +29,17 @@ class KillTracker
 		kills++;
 	}
 
+	/**
+	 * What the player's own kills dropped.
+	 */
+	void drop(long value)
+	{
+		dropValue += value;
+	}
+
+	/**
+	 * What the player picked up, from any kill.
+	 */
 	void loot(long value)
 	{
 		lootValue += value;
@@ -71,6 +83,7 @@ class KillTracker
 	{
 		kills = 0;
 		shards = 0;
+		dropValue = 0;
 		lootValue = 0;
 		activeMillis = 0;
 		suspend();
@@ -91,14 +104,14 @@ class KillTracker
 		return shards;
 	}
 
-	long getLootValue()
+	long getGp(GpSource source)
 	{
-		return lootValue;
+		return source == GpSource.DROPPED ? dropValue : lootValue;
 	}
 
-	long getGpPerHour()
+	long getGpPerHour(GpSource source)
 	{
-		return activeMillis <= 0 ? 0 : Math.round(lootValue * 3_600_000.0 / activeMillis);
+		return activeMillis <= 0 ? 0 : Math.round(getGp(source) * 3_600_000.0 / activeMillis);
 	}
 
 	long getActiveMillis()

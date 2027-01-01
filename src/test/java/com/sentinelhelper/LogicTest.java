@@ -23,14 +23,16 @@ public class LogicTest
 			t.update(now, TIMEOUT);
 			t.kill(now);
 			t.loot(5_000);
+			t.drop(2_000);
 		}
 		assertEquals(10, t.getKills());
 		assertEquals(600_000, t.getActiveMillis());
 		assertEquals(60, t.getKillsPerHour());
-		assertEquals(50_000, t.getLootValue());
-		assertEquals(300_000, t.getGpPerHour());
+		assertEquals(50_000, t.getGp(GpSource.LOOTED));
+		assertEquals(20_000, t.getGp(GpSource.DROPPED));
+		assertEquals(300_000, t.getGpPerHour(GpSource.LOOTED));
 		t.reset();
-		assertEquals(0, t.getGpPerHour());
+		assertEquals(0, t.getGpPerHour(GpSource.LOOTED));
 	}
 
 	@Test
@@ -134,6 +136,41 @@ public class LogicTest
 		assertTrue("re-equipping the weapon", a.isFighting(t + 8_000));
 		a.updateWeapon(false, t + 9_000);
 		assertFalse("weapon off and no recent hits", a.isFighting(t + 400_000));
+	}
+
+	@Test
+	public void countsOnlyWhatIsPickedUp()
+	{
+		long t = 1_000_000_000L;
+		int rune = 565;
+		WorldPoint here = new WorldPoint(3600, 3360, 0);
+		WorldPoint there = new WorldPoint(3604, 3360, 0);
+		LootWatch w = new LootWatch();
+		w.update(Map.of(rune, 100), t);
+
+		w.click(rune, t);
+		assertTrue("clicked, still walking", w.update(Map.of(rune, 100), t).isEmpty());
+		w.despawn(rune, 20, there);
+		assertEquals("picked up", Map.of(rune, 20), w.update(Map.of(rune, 120), t));
+		assertTrue("not counted twice", w.update(Map.of(rune, 140), t).isEmpty());
+
+		w.despawn(rune, 20, there);
+		assertTrue("someone else took it", w.update(Map.of(rune, 140), t).isEmpty());
+		w.update(Map.of(rune, 140), t);
+		assertTrue("withdrawn from the bank", w.update(Map.of(rune, 500), t).isEmpty());
+
+		w.spawn(rune, 500, here, true);
+		w.update(Map.of(), t);
+		w.click(rune, t);
+		w.despawn(rune, 500, here);
+		assertTrue("own drop picked back up", w.update(Map.of(rune, 500), t).isEmpty());
+
+		w.click(rune, t);
+		w.despawn(rune, 5, here);
+		assertEquals("new loot on the same tile", Map.of(rune, 5), w.update(Map.of(rune, 505), t));
+
+		w.despawn(4151, 1, there);
+		assertTrue("gained without clicking it", w.update(Map.of(rune, 505, 4151, 1), t).isEmpty());
 	}
 
 	private static Map<Skill, Integer> boosts(int attack, int strength)

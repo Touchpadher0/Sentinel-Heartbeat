@@ -168,26 +168,32 @@ public interface SentinelHelperConfig extends Config
 		return true;
 	}
 
-	@ConfigItem(keyName = "showGp", name = "Show gp", description = "Show the total value of sentinel drops and gp per hour. Counts every drop, including ones you leave on the ground", position = 1, section = PANEL)
+	@ConfigItem(keyName = "showGp", name = "Show gp", description = "Show your gp and gp per hour for this session", position = 1, section = PANEL)
 	default boolean showGp()
 	{
 		return true;
 	}
 
-	@ConfigItem(keyName = "priceType", name = "Price drops by", description = "Which price to use for drops. Changing it only affects new kills", position = 2, section = PANEL)
+	@ConfigItem(keyName = "gpSource", name = "GP counts", description = "What I loot: everything you pick up off the ground in Darkmeyer, including other players' drops. My kills' drops: everything your own kills drop, picked up or not", position = 2, section = PANEL)
+	default GpSource gpSource()
+	{
+		return GpSource.LOOTED;
+	}
+
+	@ConfigItem(keyName = "priceType", name = "Price items by", description = "Which price to use for drops and loot. Changing it only affects new ones", position = 3, section = PANEL)
 	default PriceType priceType()
 	{
 		return PriceType.GRAND_EXCHANGE;
 	}
 
-	@ConfigItem(keyName = "showOdds", name = "Show shard odds", description = "Show lifetime sentinel kills, kills since your last blood shard, and the chance of having had one by now", position = 3, section = PANEL)
+	@ConfigItem(keyName = "showOdds", name = "Show shard odds", description = "Show lifetime sentinel kills, kills since your last blood shard, and the chance of having had one by now", position = 4, section = PANEL)
 	default boolean showOdds()
 	{
 		return true;
 	}
 
 	@Range(max = 1000000)
-	@ConfigItem(keyName = EXTRA_STREAK, name = "Add to dry streak", description = "Kills since your last blood shard that were not tracked, for example from mobile. Resets when you get a shard", position = 4, section = PANEL)
+	@ConfigItem(keyName = EXTRA_STREAK, name = "Add to dry streak", description = "Kills since your last blood shard that were not tracked, for example from mobile. Resets when you get a shard", position = 5, section = PANEL)
 	default int extraStreak()
 	{
 		return 0;
@@ -195,13 +201,13 @@ public interface SentinelHelperConfig extends Config
 
 	@Range(min = 1, max = 30)
 	@Units(Units.MINUTES)
-	@ConfigItem(keyName = "idleMinutes", name = "Pause after", description = "Pause the kills and gp per hour timer after this long without fighting", position = 5, section = PANEL)
+	@ConfigItem(keyName = "idleMinutes", name = "Pause after", description = "Pause the kills and gp per hour timer after this long without fighting or looting", position = 6, section = PANEL)
 	default int idleMinutes()
 	{
 		return 2;
 	}
 
-	@ConfigItem(keyName = "gearWarning", name = "Vyre gear warning", description = "Warn about a full vyre noble set (top, legs and shoes), which stops sentinels attacking you", position = 6, section = PANEL)
+	@ConfigItem(keyName = "gearWarning", name = "Vyre gear warning", description = "Warn about a full vyre noble set (top, legs and shoes), which stops sentinels attacking you", position = 7, section = PANEL)
 	default GearWarning gearWarning()
 	{
 		return GearWarning.WEARING;

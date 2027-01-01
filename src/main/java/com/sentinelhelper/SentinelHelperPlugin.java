@@ -5,19 +5,25 @@ import com.google.gson.JsonSyntaxException;
 import com.google.inject.Provides;
 import java.util.Collection;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Map;
 import javax.inject.Inject;
 import net.runelite.api.Actor;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
+import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.MenuAction;
 import net.runelite.api.NPC;
 import net.runelite.api.Player;
 import net.runelite.api.Skill;
+import net.runelite.api.TileItem;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.HitsplatApplied;
+import net.runelite.api.events.ItemDespawned;
+import net.runelite.api.events.ItemSpawned;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
@@ -89,6 +95,7 @@ public class SentinelHelperPlugin extends Plugin
 	private final KillTracker tracker = new KillTracker();
 	private final BoostTracker boostTracker = new BoostTracker();
 	private final ActivityWatch activity = new ActivityWatch();
+	private final LootWatch lootWatch = new LootWatch();
 
 	// Null until an account's profile is loaded
 	private ShardTally tally;
@@ -151,6 +158,7 @@ public class SentinelHelperPlugin extends Plugin
 
 		active = true;
 		long now = System.currentTimeMillis();
+		checkLoot(now);
 		tracker.update(now, config.idleMinutes() * 60_000L);
 		ItemContainer worn = client.getItemContainer(InventoryID.WORN);
 		wearingVyreGear = VyreGear.isFullSet(worn);
@@ -164,6 +172,68 @@ public class SentinelHelperPlugin extends Plugin
 		prayerLow = low;
 
 		checkBoosts(now);
+	}
+
+	private void checkLoot(long now)
+	{
+		ItemContainer container = client.getItemContainer(InventoryID.INV);
+		Map<Integer, Integer> inventory = new HashMap<>();
+		if (container != null)
+		{
+			for (Item item : container.getItems())
+			{
+				if (item.getId() >= 0)
+				{
+					inventory.merge(item.getId(), item.getQuantity(), Integer::sum);
+				}
+			}
+		}
+
+		Map<Integer, Integer> loot = lootWatch.update(inventory, now);
+		if (!loot.isEmpty())
+		{
+			tracker.activity(now);
+			loot.forEach((id, quantity) -> tracker.loot(value(id, quantity)));
+		}
+	}
+
+	@Subscribe
+	public void onItemSpawned(ItemSpawned event)
+	{
+		Player player = client.getLocalPlayer();
+		if (active && player != null)
+		{
+			TileItem item = event.getItem();
+			WorldPoint point = event.getTile().getWorldLocation();
+			lootWatch.spawn(item.getId(), item.getQuantity(), point, point.distanceTo(player.getWorldLocation()) <= 2);
+		}
+	}
+
+	@Subscribe
+	public void onItemDespawned(ItemDespawned event)
+	{
+		if (active)
+		{
+			TileItem item = event.getItem();
+			lootWatch.despawn(item.getId(), item.getQuantity(), event.getTile().getWorldLocation());
+		}
+	}
+
+	private static boolean isGroundItem(MenuAction action)
+	{
+		switch (action)
+		{
+			case GROUND_ITEM_FIRST_OPTION:
+			case GROUND_ITEM_SECOND_OPTION:
+			case GROUND_ITEM_THIRD_OPTION:
+			case GROUND_ITEM_FOURTH_OPTION:
+			case GROUND_ITEM_FIFTH_OPTION:
+			// Telekinetic Grab
+			case WIDGET_TARGET_ON_GROUND_ITEM:
+				return true;
+			default:
+				return false;
+		}
 	}
 
 	private void checkBoosts(long now)
@@ -202,9 +272,18 @@ public class SentinelHelperPlugin extends Plugin
 	@Subscribe
 	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
-		if (active && "Pickpocket".equals(event.getMenuOption()))
+		if (!active)
+		{
+			return;
+		}
+
+		if ("Pickpocket".equals(event.getMenuOption()))
 		{
 			activity.pickpocket(System.currentTimeMillis());
+		}
+		else if (isGroundItem(event.getMenuAction()))
+		{
+			lootWatch.click(event.getId(), System.currentTimeMillis());
 		}
 	}
 
@@ -225,7 +304,7 @@ public class SentinelHelperPlugin extends Plugin
 		if (isSentinel(event.getComposition().getName()))
 		{
 			tracker.kill(System.currentTimeMillis());
-			tracker.loot(event.getItems().stream().mapToLong(this::value).sum());
+			tracker.drop(event.getItems().stream().mapToLong(this::value).sum());
 			checkValuable(event.getItems());
 			recordKill(shards);
 		}
@@ -317,11 +396,15 @@ public class SentinelHelperPlugin extends Plugin
 
 	private long value(ItemStack item)
 	{
-		int id = item.getId();
+		return value(item.getId(), item.getQuantity());
+	}
+
+	private long value(int id, int quantity)
+	{
 		long price = config.priceType() == PriceType.HIGH_ALCHEMY && id != ItemID.COINS
 			? itemManager.getItemComposition(id).getHaPrice()
 			: itemManager.getItemPrice(id);
-		return price * item.getQuantity();
+		return price * quantity;
 	}
 
 	/**
@@ -373,6 +456,7 @@ public class SentinelHelperPlugin extends Plugin
 		wearingVyreGear = false;
 		boostTracker.reset();
 		activity.reset();
+		lootWatch.reset();
 		tracker.suspend();
 	}
 

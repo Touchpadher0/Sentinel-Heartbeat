@@ -49,8 +49,8 @@ class SessionOverlay extends OverlayPanel
 			line("Kills/hr", String.valueOf(tracker.getKillsPerHour()), Color.WHITE);
 			if (config.showGp())
 			{
-				line("GP", QuantityFormatter.quantityToStackSize(tracker.getLootValue()), Color.WHITE);
-				line("GP/hr", QuantityFormatter.quantityToStackSize(tracker.getGpPerHour()), Color.WHITE);
+				line("GP", QuantityFormatter.quantityToStackSize(tracker.getGp(config.gpSource())), Color.WHITE);
+				line("GP/hr", QuantityFormatter.quantityToStackSize(tracker.getGpPerHour(config.gpSource())), Color.WHITE);
 			}
 			line("Shards", String.valueOf(tracker.getShards()), Color.WHITE);
 			ShardTally tally = plugin.getTally();
