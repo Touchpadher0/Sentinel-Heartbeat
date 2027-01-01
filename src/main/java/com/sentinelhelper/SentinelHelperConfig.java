@@ -14,6 +14,7 @@ import net.runelite.client.config.Units;
 public interface SentinelHelperConfig extends Config
 {
 	String GROUP = "sentinelhelper";
+	String EXTRA_STREAK = "extraStreak";
 
 	@ConfigSection(name = "Low prayer", description = "Heartbeat flash when prayer is low", position = 0)
 	String PRAYER = "prayer";
@@ -173,15 +174,28 @@ public interface SentinelHelperConfig extends Config
 		return PriceType.GRAND_EXCHANGE;
 	}
 
+	@ConfigItem(keyName = "showOdds", name = "Show shard odds", description = "Show lifetime sentinel kills, kills since your last blood shard, and the chance of having had one by now", position = 3, section = PANEL)
+	default boolean showOdds()
+	{
+		return true;
+	}
+
+	@Range(max = 1000000)
+	@ConfigItem(keyName = EXTRA_STREAK, name = "Add to dry streak", description = "Kills since your last blood shard that were not tracked, for example from mobile. Resets when you get a shard", position = 4, section = PANEL)
+	default int extraStreak()
+	{
+		return 0;
+	}
+
 	@Range(min = 1, max = 30)
 	@Units(Units.MINUTES)
-	@ConfigItem(keyName = "idleMinutes", name = "Pause after", description = "Pause the kills and gp per hour timer after this long without fighting", position = 3, section = PANEL)
+	@ConfigItem(keyName = "idleMinutes", name = "Pause after", description = "Pause the kills and gp per hour timer after this long without fighting", position = 5, section = PANEL)
 	default int idleMinutes()
 	{
 		return 2;
 	}
 
-	@ConfigItem(keyName = "gearWarning", name = "Vyre gear warning", description = "Warn about a full vyre noble set (top, legs and shoes), which stops sentinels attacking you", position = 4, section = PANEL)
+	@ConfigItem(keyName = "gearWarning", name = "Vyre gear warning", description = "Warn about a full vyre noble set (top, legs and shoes), which stops sentinels attacking you", position = 6, section = PANEL)
 	default GearWarning gearWarning()
 	{
 		return GearWarning.WEARING;

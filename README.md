@@ -6,6 +6,7 @@ A RuneLite plugin for killing Vyrewatch Sentinels. It only runs inside Darkmeyer
 - **Session panel:** kills, kills/hr, gp, gp/hr, blood shards and time. GP counts every sentinel drop, picked up or not, and does not subtract supplies. The timer pauses when you stop fighting. Shift + right-click the panel to reset it
 - **Blood shard alerts:** window notification, Armadyl crossbow special attack sound and screen flash, each with its own toggle
 - **Valuable drops:** short flash and item name for any drop or stack worth more than an amount you set (default 3,000 gp)
+- **Shard odds:** lifetime kills, kills since your last shard and your chance of having had one by now (1/1,500 per kill). Starts from your Loot Tracker count
 - **Repot reminder:** flash, notification and panel line when your attack, strength, ranged or magic boost wears off
 - **Vyre gear warning:** shows when you are wearing a full vyre noble set, or when you are not, or never
 

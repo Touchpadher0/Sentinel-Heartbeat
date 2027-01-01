@@ -96,6 +96,26 @@ public class LogicTest
 		assertTrue("early reminder", b.update(boosts(5, 5), 5));
 	}
 
+	@Test
+	public void shardOdds()
+	{
+		assertEquals(0.632, ShardTally.chanceWithin(1500), 0.001);
+		ShardTally s = new ShardTally();
+		s.merge(900, 0);
+		s.kill(0);
+		assertEquals(901, s.getSinceShard());
+		s.merge(900, 0);
+		assertEquals("repeat import changes nothing", 901, s.getKills());
+		s.kill(1);
+		assertEquals(0, s.getSinceShard());
+		assertEquals(902, s.getKills());
+
+		ShardTally had = new ShardTally();
+		had.merge(4000, 3);
+		assertFalse("import can't say when the last shard was", had.isStreakKnown());
+		assertEquals(0, had.getSinceShard());
+	}
+
 	private static Map<Skill, Integer> boosts(int attack, int strength)
 	{
 		return Map.of(Skill.ATTACK, attack, Skill.STRENGTH, strength);

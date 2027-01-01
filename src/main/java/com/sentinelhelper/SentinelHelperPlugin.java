@@ -1,5 +1,7 @@
 package com.sentinelhelper;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonSyntaxException;
 import com.google.inject.Provides;
 import java.util.Collection;
 import java.util.EnumMap;
@@ -19,8 +21,10 @@ import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.SoundEffectID;
 import net.runelite.client.Notifier;
+import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.events.ServerNpcLoot;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.ItemStack;
@@ -29,6 +33,8 @@ import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.QuantityFormatter;
 import net.runelite.client.util.Text;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @PluginDescriptor(
 	name = "Sentinel Heartbeat",
@@ -37,6 +43,9 @@ import net.runelite.client.util.Text;
 )
 public class SentinelHelperPlugin extends Plugin
 {
+	private static final Logger log = LoggerFactory.getLogger(SentinelHelperPlugin.class);
+
+	private static final String TALLY_KEY = "shardTally";
 	private static final String SENTINEL = "Vyrewatch Sentinel";
 
 	private static final int DARKMEYER_WEST = 14388;
@@ -47,6 +56,15 @@ public class SentinelHelperPlugin extends Plugin
 
 	@Inject
 	private Client client;
+
+	@Inject
+	private ClientThread clientThread;
+
+	@Inject
+	private ConfigManager configManager;
+
+	@Inject
+	private Gson gson;
 
 	@Inject
 	private SentinelHelperConfig config;
@@ -69,6 +87,8 @@ public class SentinelHelperPlugin extends Plugin
 	private final KillTracker tracker = new KillTracker();
 	private final BoostTracker boostTracker = new BoostTracker();
 
+	// Null until an account's profile is loaded
+	private ShardTally tally;
 	private boolean active;
 	private boolean prayerLow;
 	private long prayerLowSince;
@@ -86,6 +106,7 @@ public class SentinelHelperPlugin extends Plugin
 		tracker.reset();
 		overlayManager.add(flashOverlay);
 		overlayManager.add(sessionOverlay);
+		clientThread.invoke(this::loadTally);
 	}
 
 	@Override
@@ -94,6 +115,7 @@ public class SentinelHelperPlugin extends Plugin
 		overlayManager.remove(flashOverlay);
 		overlayManager.remove(sessionOverlay);
 		deactivate();
+		tally = null;
 	}
 
 	@Provides
@@ -172,23 +194,103 @@ public class SentinelHelperPlugin extends Plugin
 			return;
 		}
 
-		if (isSentinel(event.getComposition().getName()))
-		{
-			tracker.kill(System.currentTimeMillis());
-			tracker.loot(event.getItems().stream().mapToLong(this::value).sum());
-			checkValuable(event.getItems());
-		}
-
 		// Not limited to sentinels, so shards pickpocketed from vyres alert as well.
 		int shards = event.getItems().stream()
 			.filter(item -> item.getId() == ItemID.BLOOD_SHARD)
 			.mapToInt(ItemStack::getQuantity)
 			.sum();
+
+		if (isSentinel(event.getComposition().getName()))
+		{
+			tracker.kill(System.currentTimeMillis());
+			tracker.loot(event.getItems().stream().mapToLong(this::value).sum());
+			checkValuable(event.getItems());
+			recordKill(shards);
+		}
+
 		if (shards > 0)
 		{
 			tracker.shard(shards);
 			alertShard();
 		}
+	}
+
+	private void recordKill(int shards)
+	{
+		if (tally == null)
+		{
+			return;
+		}
+
+		tally.kill(shards);
+		if (shards > 0)
+		{
+			configManager.setConfiguration(SentinelHelperConfig.GROUP, SentinelHelperConfig.EXTRA_STREAK, 0);
+		}
+		saveTally();
+	}
+
+	@Subscribe
+	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
+	{
+		clientThread.invoke(this::loadTally);
+	}
+
+	private void loadTally()
+	{
+		tally = null;
+		if (configManager.getRSProfileKey() == null)
+		{
+			return;
+		}
+
+		String json = configManager.getRSProfileConfiguration(SentinelHelperConfig.GROUP, TALLY_KEY);
+		if (json != null)
+		{
+			try
+			{
+				tally = gson.fromJson(json, ShardTally.class);
+			}
+			catch (JsonSyntaxException ex)
+			{
+				log.warn("Unable to read saved sentinel kills", ex);
+			}
+		}
+
+		if (tally == null)
+		{
+			// First time on this account, so start from what the Loot Tracker already has.
+			tally = new ShardTally();
+			importLootTracker();
+		}
+	}
+
+	void importLootTracker()
+	{
+		if (tally == null)
+		{
+			return;
+		}
+
+		try
+		{
+			String json = configManager.getRSProfileConfiguration("loottracker", "drops_NPC_" + SENTINEL);
+			LootTrackerRecord record = json == null ? null : gson.fromJson(json, LootTrackerRecord.class);
+			if (record != null)
+			{
+				tally.merge(record.kills, record.quantityOf(ItemID.BLOOD_SHARD));
+			}
+		}
+		catch (JsonSyntaxException ex)
+		{
+			log.debug("Skipping unreadable loot tracker record", ex);
+		}
+		saveTally();
+	}
+
+	private void saveTally()
+	{
+		configManager.setRSProfileConfiguration(SentinelHelperConfig.GROUP, TALLY_KEY, gson.toJson(tally));
 	}
 
 	private long value(ItemStack item)
@@ -262,6 +364,16 @@ public class SentinelHelperPlugin extends Plugin
 	private static boolean isSentinel(String name)
 	{
 		return name != null && SENTINEL.equalsIgnoreCase(Text.removeTags(name));
+	}
+
+	ShardTally getTally()
+	{
+		return tally;
+	}
+
+	int getStreak()
+	{
+		return tally.getSinceShard() + config.extraStreak();
 	}
 
 	boolean isActive()

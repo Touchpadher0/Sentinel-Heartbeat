@@ -26,6 +26,7 @@ class SessionOverlay extends OverlayPanel
 		this.config = config;
 		setPosition(OverlayPosition.TOP_LEFT);
 		addMenuEntry(MenuAction.RUNELITE_OVERLAY, "Reset", "Sentinel session", e -> plugin.getTracker().reset());
+		addMenuEntry(MenuAction.RUNELITE_OVERLAY, "Import from Loot Tracker", "Sentinel kills", e -> plugin.importLootTracker());
 	}
 
 	@Override
@@ -52,6 +53,16 @@ class SessionOverlay extends OverlayPanel
 				line("GP/hr", QuantityFormatter.quantityToStackSize(tracker.getGpPerHour()), Color.WHITE);
 			}
 			line("Shards", String.valueOf(tracker.getShards()), Color.WHITE);
+			ShardTally tally = plugin.getTally();
+			if (config.showOdds() && tally != null)
+			{
+				int streak = plugin.getStreak();
+				boolean exact = tally.isStreakKnown() || config.extraStreak() > 0;
+				line("Total kills", QuantityFormatter.formatNumber(tally.getKills()), Color.WHITE);
+				line("Total shards", QuantityFormatter.formatNumber(tally.getShards()), Color.WHITE);
+				line("Since shard", QuantityFormatter.formatNumber(streak) + (exact ? "" : "+"), Color.WHITE);
+				line("Chance by now", percent(ShardTally.chanceWithin(streak)), Color.YELLOW);
+			}
 			line("Time", formatTime(tracker.getActiveMillis()), tracker.isRunning() ? Color.WHITE : Color.GRAY);
 		}
 
@@ -81,6 +92,11 @@ class SessionOverlay extends OverlayPanel
 			.right(right)
 			.rightColor(rightColor)
 			.build());
+	}
+
+	static String percent(double chance)
+	{
+		return String.format("%.1f%%", chance * 100);
 	}
 
 	private static String formatTime(long millis)
